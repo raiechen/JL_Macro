@@ -63,10 +63,31 @@ def process_excel_file(uploaded_file):
         return None, None
 
 def convert_df_to_excel(df):
-    """Convert DataFrame to Excel file in memory"""
+    """Convert DataFrame to Excel file in memory with auto-adjusted column widths"""
     output = BytesIO()
     with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
         df.to_excel(writer, index=False, sheet_name='Sheet1')
+
+        # Get the xlsxwriter worksheet object
+        worksheet = writer.sheets['Sheet1']
+
+        # Auto-adjust column widths based on content
+        for idx, col in enumerate(df.columns):
+            # Calculate the maximum length needed for this column
+            # Check both the column name and the data in the column
+            max_length = len(str(col))  # Start with column name length
+
+            # Check the content length (convert to string and get max length)
+            if len(df[col]) > 0:
+                max_content_length = df[col].astype(str).map(len).max()
+                max_length = max(max_length, max_content_length)
+
+            # Set a reasonable maximum width (50 characters) and minimum (10 characters)
+            adjusted_width = min(max(max_length + 2, 10), 50)
+
+            # Set the column width
+            worksheet.set_column(idx, idx, adjusted_width)
+
     output.seek(0)
     return output
 
